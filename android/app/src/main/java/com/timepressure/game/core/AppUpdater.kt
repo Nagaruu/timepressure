@@ -97,14 +97,15 @@ object AppUpdater {
      * Tự động tải file APK bằng DownloadManager và mở cửa sổ cài đặt của hệ điều hành.
      */
     fun startUpdateDownload(context: Context, updateInfo: UpdateInfo) {
+        val appContext = context.applicationContext
         val fileName = "time-pressure-${updateInfo.tag}.apk"
-        val dir = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: context.filesDir
+        val dir = appContext.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: appContext.filesDir
         val destinationFile = File(dir, fileName)
         if (destinationFile.exists()) {
             destinationFile.delete()
         }
 
-        val downloadManager = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+        val downloadManager = appContext.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
         val request = DownloadManager.Request(Uri.parse(updateInfo.apkUrl)).apply {
             setTitle("Đang tải Time Pressure ${updateInfo.tag}...")
             setDescription("Tự động tải bản cập nhật mới nhất")
@@ -115,28 +116,41 @@ object AppUpdater {
 
         val downloadId = downloadManager.enqueue(request)
 
-        // Đăng ký Receiver chờ tải xong để lập tức kích hoạt cài đặt
+        // Đăng ký Receiver trên applicationContext để tránh leak Activity
         val onCompleteReceiver = object : BroadcastReceiver() {
             override fun onReceive(recvContext: Context, intent: Intent) {
                 val id = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1L)
                 if (id == downloadId) {
                     try {
-                        context.unregisterReceiver(this)
+                        appContext.unregisterReceiver(this)
                     } catch (_: Exception) {}
 
-                    triggerApkInstall(context, destinationFile)
+                    val query = DownloadManager.Query().setFilterById(downloadId)
+                    var succeeded = false
+                    downloadManager.query(query)?.use { cursor ->
+                        if (cursor.moveToFirst()) {
+                            val statusIndex = cursor.getColumnIndex(DownloadManager.COLUMN_STATUS)
+                            if (statusIndex >= 0) {
+                                succeeded = cursor.getInt(statusIndex) == DownloadManager.STATUS_SUCCESSFUL
+                            }
+                        }
+                    }
+
+                    if (succeeded && destinationFile.exists()) {
+                        triggerApkInstall(appContext, destinationFile)
+                    }
                 }
             }
         }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            context.registerReceiver(
+            appContext.registerReceiver(
                 onCompleteReceiver,
                 IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE),
                 Context.RECEIVER_EXPORTED
             )
         } else {
-            context.registerReceiver(
+            appContext.registerReceiver(
                 onCompleteReceiver,
                 IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE)
             )

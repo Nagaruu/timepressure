@@ -16,6 +16,53 @@
       homeConfirmLeave: "VỀ TRANG CHỦ",
       themeToggleToLight: "Chuyển giao diện sáng",
       themeToggleToDark: "Chuyển giao diện tối",
+      soundOnLabel: "Tắt âm thanh",
+      soundOffLabel: "Bật âm thanh",
+      campaignBadge: "60 VÒNG · 1 MẠNG",
+      bestRecordStart: "Kỷ lục: {rounds}/60",
+      newRecordBadge: "KỶ LỤC MỚI!",
+      roundOfTotal: "VÒNG {round} / {total}",
+      ruleReadyBtn: "ĐÃ HIỂU · TIẾP TỤC",
+      ruleWaitHint: "Đọc kỹ luật mới ({sec}s)",
+      pausedTitle: "Đang tạm dừng",
+      pausedMessage: "Đồng hồ đã được giữ nguyên. Sẵn sàng quay lại thử thách chứ?",
+      resumeBtn: "TIẾP TỤC",
+      closeBtn: "ĐÓNG",
+      phases: {
+        1: "Khởi động",
+        2: "Tăng tốc",
+        3: "Thử thách",
+        4: "Cao trào"
+      },
+      helpGroups: [
+        {
+          title: "Cơ bản",
+          items: [
+            "60 vòng chơi liên tiếp — bạn chỉ có 1 mạng duy nhất.",
+            "Vòng 1–3 (Khởi động · 5s): 1 nút Đỏ, tối đa 3 lần nhấn.",
+            "Vòng 4–10 (Tăng tốc · 7s): Thêm nút xanh, vàng; xuất hiện thứ tự xuôi/ngược và nút sáng.",
+            "Vòng 11–60 (Thử thách · 9s): Nút đổi vị trí mỗi vòng; cần nhấn quá 6 lần sẽ tự cộng thêm thời gian = số lần + 3 giây; câu ngược được +1 giây."
+          ]
+        },
+        {
+          title: "Các luật đặc biệt",
+          items: [
+            "Chẵn / Lẻ: kết quả quyết định màu nút, số lần nhấn bằng chính kết quả (ra 3 → nhấn 3 lần).",
+            "Động vật (mèo, chuột, chó, sư tử): mỗi ván random 1 loài là không nhấn; 1–2 loài nhấn thêm màu vào đáp án chính; còn lại chỉ nhấn đúng 1 màu công bố.",
+            "Quả khác màu: khi thấy nhóm quả, nhấn màu của loại quả khác biệt. Khi có luật quả mới thay thế sẽ cập nhật số lần nhấn.",
+            "Luật giả (vòng 20+): hiển thị nhãn riêng — hoàn toàn không có hiệu lực, hãy bỏ qua."
+          ]
+        },
+        {
+          title: "Các dạng câu hỏi hay gặp",
+          items: [
+            "Stroop & đếm màu chữ: nhìn MÀU ĐANG TÔ CHỮ, không đọc nghĩa của chữ.",
+            "Nút sáng: chỉ nhấn khi đúng nút được hỏi đang phát sáng; nút khác sáng thì không nhấn.",
+            "Ghi nhớ & lặp lại: nhớ số/màu cho 5–6 vòng sau, hoặc lặp lại đúng thao tác ở vòng trước.",
+            "Pha màu, tên màu dài nhất, đếm nguyên âm và câu hỏi đời thường."
+          ]
+        }
+      ],
       leftHintLine1: "Đọc kỹ luật chơi.",
       leftHintLine2: "Đừng nhấn vội!",
       rightHintLine1: "Mỗi sai lầm",
@@ -102,6 +149,53 @@
       homeConfirmLeave: "RETURN HOME",
       themeToggleToLight: "Switch to light mode",
       themeToggleToDark: "Switch to dark mode",
+      soundOnLabel: "Mute sound",
+      soundOffLabel: "Unmute sound",
+      campaignBadge: "60 ROUNDS · 1 LIFE",
+      bestRecordStart: "Best: {rounds}/60",
+      newRecordBadge: "NEW BEST!",
+      roundOfTotal: "ROUND {round} / {total}",
+      ruleReadyBtn: "GOT IT · CONTINUE",
+      ruleWaitHint: "Read carefully ({sec}s)",
+      pausedTitle: "Game Paused",
+      pausedMessage: "Your timer is safely paused. Ready to jump back in?",
+      resumeBtn: "RESUME",
+      closeBtn: "CLOSE",
+      phases: {
+        1: "Warm-up",
+        2: "Pace Up",
+        3: "Challenge",
+        4: "Climax"
+      },
+      helpGroups: [
+        {
+          title: "Basics",
+          items: [
+            "60 consecutive rounds — you only have 1 life.",
+            "Rounds 1–3 (Warm-up · 5s): Red button only, up to 3 presses.",
+            "Rounds 4–10 (Pace Up · 7s): New colors unlock with sequences and glowing buttons.",
+            "Rounds 11–60 (Challenge · 9s): Buttons shuffle every round. More than 6 presses grants presses + 3s; reverse sequences get 1 extra second."
+          ]
+        },
+        {
+          title: "Special Rules",
+          items: [
+            "Odd / Even: the result picks the button color and exact press count (result 3 → press 3 times).",
+            "Animals (cat, mouse, dog, lion): each run randomly sets one to press nothing, 1–2 to add 1 extra press, and the rest to press only their announced color.",
+            "Odd Fruit: press the color of the fruit that is different from the rest. Updated fruit rules replace the press count.",
+            "Fake Rules (Round 20+): clearly badged and have no effect — safely ignore them."
+          ]
+        },
+        {
+          title: "Question Types",
+          items: [
+            "Stroop & Ink Count: focus on the ink color painted on the word, not its text.",
+            "Glowing Button: press only when the requested button glows; otherwise press nothing.",
+            "Memory & Repeat: memorize numbers/colors for 5–6 rounds later, or repeat your previous round's presses.",
+            "Color mixing, longest color name, vowel counting, and everyday trivia."
+          ]
+        }
+      ],
       leftHintLine1: "Read the rules carefully.",
       leftHintLine2: "Don't press too fast!",
       rightHintLine1: "Every mistake",

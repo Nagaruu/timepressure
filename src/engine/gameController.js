@@ -41,7 +41,12 @@
         roundClearedWait: false,
         victory: false,
         failDetails: null,
-        bestClearedRounds: this._loadBestClearedRounds()
+        bestClearedRounds: this._loadBestClearedRounds(),
+        previousBestRounds: 0,
+        isNewRecord: false,
+        isPaused: false,
+        pauseReason: null,
+        ruleIntroCanSkip: false
       };
 
       this._rafId = null;
@@ -68,6 +73,7 @@
       }
       this.ruleEngine.reset(this.levels ? this.levels.customCatalog : null);
 
+      const prevBest = this.state.bestClearedRounds || 0;
       this.state = {
         screen: "playing",
         roundIndex: 0,
@@ -78,7 +84,12 @@
         roundClearedWait: false,
         victory: false,
         failDetails: null,
-        bestClearedRounds: this.state.bestClearedRounds
+        bestClearedRounds: prevBest,
+        previousBestRounds: prevBest,
+        isNewRecord: false,
+        isPaused: false,
+        pauseReason: null,
+        ruleIntroCanSkip: false
       };
 
       this._beginRound(0);
@@ -88,6 +99,9 @@
       this._stopTimers();
       this._isPaused = false;
       this._pausedRemainingMs = 0;
+      this.state.isPaused = false;
+      this.state.pauseReason = null;
+      this.state.ruleIntroCanSkip = false;
 
       const originalRoundData = this.levels[roundIndex];
       const prevPressHistory =
@@ -155,12 +169,15 @@
       this.state.screen = "playing";
       this.state.ruleAnnouncement = null;
       this.state.roundClearedWait = false;
+      this.state.ruleIntroCanSkip = false;
 
       const timeLimit = this._currentTimeLimit || roundData.timeLimit;
       this._roundDurationMs = timeLimit * 1000;
       this._lastWholeSecond = Math.ceil(timeLimit);
       this._isPaused = false;
       this._pausedRemainingMs = 0;
+      this.state.isPaused = false;
+      this.state.pauseReason = null;
 
       this._notify();
       this._roundStartTime = performance.now();
@@ -197,16 +214,40 @@
       this._stopTimers();
       this._isPaused = false;
       this._pausedRemainingMs = 0;
+      this.state.isPaused = false;
+      this.state.pauseReason = null;
+      this.state.ruleIntroCanSkip = false;
       this.state.screen = "start";
       this._notify();
     }
 
-    pauseRound() {
+    skipRuleIntro() {
+      if (
+        this.state.screen !== "rule_intro" ||
+        this._isPaused ||
+        !this.state.ruleIntroCanSkip
+      ) {
+        return false;
+      }
+      this._startChallengePhase();
+      return true;
+    }
+
+    handleAppPause() {
+      if (this._isPaused) return;
+      if (this.state.screen !== "playing" && this.state.screen !== "rule_intro") return;
+      if (this.state.roundClearedWait) return;
+      this.pauseRound("background");
+    }
+
+    pauseRound(reason = "manual") {
       if (this._isPaused) return;
       if (this.state.screen !== "playing" && this.state.screen !== "rule_intro") return;
       if (this.state.roundClearedWait) return;
 
       this._isPaused = true;
+      this.state.isPaused = true;
+      this.state.pauseReason = reason;
       if (this._roundStartTime === null) {
         this._pausedRemainingMs = this._roundDurationMs;
       } else {
@@ -214,14 +255,25 @@
         this._pausedRemainingMs = Math.max(0, this._roundDurationMs - elapsed);
       }
       this._stopTimers();
+      if (reason === "background" || reason === "manual") {
+        this._notify();
+      }
     }
 
     resumeRound() {
       if (!this._isPaused) return;
 
+      const shouldNotify =
+        this.state.pauseReason === "background" || this.state.pauseReason === "manual";
       this._isPaused = false;
+      this.state.isPaused = false;
+      this.state.pauseReason = null;
       const remainingMs = Math.max(0, this._pausedRemainingMs);
       this._roundStartTime = performance.now() - (this._roundDurationMs - remainingMs);
+
+      if (shouldNotify) {
+        this._notify();
+      }
 
       if (this.state.screen === "rule_intro") {
         this._startRuleIntroTimerLoop();
@@ -250,6 +302,9 @@
       if (clearedRounds > this.state.bestClearedRounds) {
         this.state.bestClearedRounds = clearedRounds;
         this._saveBestClearedRounds(clearedRounds);
+      }
+      if (clearedRounds > this.state.previousBestRounds) {
+        this.state.isNewRecord = true;
       }
 
       if (this.sound) this.sound.playSuccess(this.state.roundIndex);
@@ -291,11 +346,16 @@
         const elapsed = now - this._roundStartTime;
         const remainingMs = Math.max(0, this._roundDurationMs - elapsed);
 
+        if (elapsed >= 1500 && !this.state.ruleIntroCanSkip) {
+          this.state.ruleIntroCanSkip = true;
+        }
+
         this.onTimerTick({
           remainingMs,
           remainingSec: remainingMs / 1000,
           totalMs: this._roundDurationMs,
-          progressRatio: remainingMs / this._roundDurationMs
+          progressRatio: remainingMs / this._roundDurationMs,
+          canSkipRule: this.state.ruleIntroCanSkip
         });
 
         if (remainingMs <= 0) {

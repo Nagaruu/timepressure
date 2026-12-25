@@ -3,9 +3,11 @@
  * Zero external asset dependencies; ultra-low-latency non-blocking audio with automatic node cleanup.
  */
 (function (global) {
+  const SOUND_STORAGE_KEY = "time-pressure-sound";
+
   class SoundFX {
     constructor() {
-      this.enabled = true;
+      this.enabled = this._loadEnabled();
       this.ctx = null;
       this.colorFreqs = {
         red: 330,     // E4
@@ -15,6 +17,24 @@
         white: 523.2, // C5
         purple: 587.3 // D5
       };
+    }
+
+    _loadEnabled() {
+      try {
+        if (typeof localStorage === "undefined") return true;
+        const raw = localStorage.getItem(SOUND_STORAGE_KEY);
+        if (raw === "off" || raw === "false") return false;
+        return true;
+      } catch (_e) {
+        return true;
+      }
+    }
+
+    _saveEnabled() {
+      try {
+        if (typeof localStorage === "undefined") return;
+        localStorage.setItem(SOUND_STORAGE_KEY, this.enabled ? "on" : "off");
+      } catch (_e) {}
     }
 
     _ensureCtx() {
@@ -37,6 +57,7 @@
 
     toggle() {
       this.enabled = !this.enabled;
+      this._saveEnabled();
       return this.enabled;
     }
 
@@ -200,9 +221,17 @@
     }
 
     playFail() {
-      const notes = [220, 164.81];
+      const notes = [261.63, 196.0];
       notes.forEach((freq, idx) => {
-        this._playTone("sawtooth", freq, idx * 0.14, 0.2, 0.15);
+        this._playModernVoice({
+          freq,
+          startOffset: idx * 0.14,
+          duration: 0.28,
+          peakGain: 0.13,
+          filterStart: 560,
+          filterEnd: 210,
+          pan: 0
+        });
       });
     }
 

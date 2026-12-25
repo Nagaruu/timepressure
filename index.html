@@ -3,9 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#fff8f0" />
   <title>Time Pressure — Think · Read · Act</title>
   <script>
-    let initialTheme = "dark";
+    let initialTheme = "light";
     try {
       const savedTheme = localStorage.getItem("time-pressure-theme");
       if (savedTheme === "light" || savedTheme === "dark") {
@@ -14,6 +15,10 @@
     } catch (error) {}
     document.documentElement.dataset.theme = initialTheme;
     document.documentElement.style.colorScheme = initialTheme;
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute("content", initialTheme === "dark" ? "#171a26" : "#fff8f0");
+    }
   </script>
   <link rel="stylesheet" href="styles/main.css" />
 </head>

@@ -164,6 +164,20 @@ function runTests() {
       fruitIntroRounds[1] - fruitIntroRounds[0] >= 3,
       "Fruit rule intros must be at least 3 rounds apart"
     );
+    const fruitRule1Appearances = levels.filter(
+      (level) => level.fruitSet && level.fruitSet.ruleId === "rule_fruit_odd_1"
+    );
+    const fruitRule2Appearances = levels.filter(
+      (level) => level.fruitSet && level.fruitSet.ruleId === "rule_fruit_odd_2"
+    );
+    assert(
+      fruitRule1Appearances.every((level) => level.round < fruitIntroRounds[1]),
+      "Fruit rule 1 appearances must occur strictly before Fruit rule 2 intro"
+    );
+    assert(
+      fruitRule2Appearances.every((level) => level.round > fruitIntroRounds[1]),
+      "Fruit rule 2 appearances must occur strictly after Fruit rule 2 intro"
+    );
 
     const fruitAppearanceLevels = levels.filter((level) => level.fruitSet);
     assert(
@@ -448,6 +462,10 @@ function runTests() {
       assert(
         level.prompt.vi.includes(question.word),
         "Vowel prompt must contain the generated word"
+      );
+      assert(
+        !/QU|GI/i.test(question.word),
+        `Vietnamese vowel word '${question.word}' must not contain ambiguous QU/GI digraphs`
       );
     }
 
@@ -1277,6 +1295,64 @@ function runTests() {
   assert.strictEqual(resolveRepeatTimeLimit(9, 5), 9);
   assert.strictEqual(resolveRepeatTimeLimit(9, 8), 11);
   assert.strictEqual(resolveRepeatTimeLimit(10, 8), 11);
+
+  // 5. Verify GameController pause/resume/handleAppPause & skipRuleIntro lifecycle.
+  globalThis.PressGame = {
+    RuleEngine,
+    AnswerValidator,
+    generateGameLevels,
+    buildRepeatPreviousRound,
+    resolveRepeatTimeLimit
+  };
+  let mockNow = 1000;
+  let rafQueue = [];
+  const origPerf = globalThis.performance;
+  const origRaf = globalThis.requestAnimationFrame;
+  const origCaf = globalThis.cancelAnimationFrame;
+  globalThis.performance = { now: () => mockNow };
+  globalThis.requestAnimationFrame = (fn) => {
+    rafQueue.push(fn);
+    return rafQueue.length;
+  };
+  globalThis.cancelAnimationFrame = () => {
+    rafQueue = [];
+  };
+  try {
+    const { GameController } = (() => {
+      require("../src/engine/gameController.js");
+      return globalThis.PressGame;
+    })();
+    const ctrl = new GameController({
+      levels: generateGameLevels("vi"),
+      sound: null,
+      onStateChange() {},
+      onTimerTick() {}
+    });
+    ctrl.startNewGame();
+    assert.strictEqual(ctrl.state.screen, "playing");
+    mockNow += 1200;
+    ctrl.handleAppPause();
+    assert.strictEqual(ctrl.state.isPaused, true);
+    assert.strictEqual(ctrl.state.pauseReason, "background");
+    ctrl.resumeRound();
+    assert.strictEqual(ctrl.state.isPaused, false);
+    assert.strictEqual(ctrl.state.pauseReason, null);
+
+    // Force a rule_intro phase and test skipRuleIntro after 1.5s
+    ctrl._beginRound(4); // Round 5 introduces parity rule
+    assert.strictEqual(ctrl.state.screen, "rule_intro");
+    assert.strictEqual(ctrl.skipRuleIntro(), false, "Rule intro must not skip immediately");
+    mockNow += 1600;
+    const tickFn = rafQueue.shift();
+    if (tickFn) tickFn();
+    assert.strictEqual(ctrl.state.ruleIntroCanSkip, true);
+    assert.strictEqual(ctrl.skipRuleIntro(), true, "Rule intro must allow skipping after 1.5s");
+    assert.strictEqual(ctrl.state.screen, "playing");
+  } finally {
+    globalThis.performance = origPerf;
+    globalThis.requestAnimationFrame = origRaf;
+    globalThis.cancelAnimationFrame = origCaf;
+  }
 
   console.log("=== ALL 60-ROUND CAMPAIGN, RULE ENGINE & VALIDATOR TESTS PASSED! ===");
 }

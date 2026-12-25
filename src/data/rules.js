@@ -34,7 +34,6 @@
     red: [
       { emoji: "🍎", vi: "táo", en: "apple" },
       { emoji: "🍓", vi: "dâu", en: "strawberry" },
-      { emoji: "🍉", vi: "dưa hấu", en: "watermelon" },
       { emoji: "🍒", vi: "anh đào", en: "cherry" },
       { emoji: "🍅", vi: "cà chua", en: "tomato" }
     ],
@@ -44,12 +43,10 @@
       { emoji: "🍍", vi: "dứa", en: "pineapple" }
     ],
     purple: [
-      { emoji: "🍇", vi: "nho", en: "grape" },
-      { emoji: "🫐", vi: "việt quất", en: "blueberry" }
+      { emoji: "🍇", vi: "nho", en: "grape" }
     ],
     white: [
-      { emoji: "🥥", vi: "dừa", en: "coconut" },
-      { emoji: "🧄", vi: "tỏi", en: "garlic" }
+      { emoji: "🥥", vi: "dừa", en: "coconut" }
     ]
   };
 
@@ -408,8 +405,14 @@
       icon: "🍎",
       pressCount: count,
       description: {
-        vi: `Khi thấy một nhóm quả, nhấn màu của loại quả CÓ MÀU KHÁC BIỆT với các quả còn lại! Ví dụ: ${exampleEmojis} → quả ${oddFruit.vi} màu ${viOdd} → nhấn ${viOdd}${count > 1 ? ` ${count} lần` : " 1 lần"}.`,
-        en: `When you see a group of fruits, press the color of the fruit whose color is DIFFERENT from the rest! Example: ${exampleEmojis} → ${oddFruit.en} is ${enOdd} → press ${enOdd}${count > 1 ? ` ${count} times` : " 1 time"}.`
+        vi:
+          count > 1
+            ? `Thay luật quả cũ: Khi thấy một nhóm quả, nhấn màu của loại quả CÓ MÀU KHÁC BIỆT với các quả còn lại ${count} lần! Ví dụ: ${exampleEmojis} → quả ${oddFruit.vi} màu ${viOdd} → nhấn ${viOdd} ${count} lần.`
+            : `Khi thấy một nhóm quả, nhấn màu của loại quả CÓ MÀU KHÁC BIỆT với các quả còn lại! Ví dụ: ${exampleEmojis} → quả ${oddFruit.vi} màu ${viOdd} → nhấn ${viOdd} 1 lần.`,
+        en:
+          count > 1
+            ? `Updated fruit rule: When you see a group of fruits, press the color of the fruit whose color is DIFFERENT from the rest ${count} times! Example: ${exampleEmojis} → ${oddFruit.en} is ${enOdd} → press ${enOdd} ${count} times.`
+            : `When you see a group of fruits, press the color of the fruit whose color is DIFFERENT from the rest! Example: ${exampleEmojis} → ${oddFruit.en} is ${enOdd} → press ${enOdd} 1 time.`
       },
       apply(plan, context) {
         const fruitSet = context.fruitSet;

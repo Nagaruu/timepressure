@@ -222,7 +222,7 @@
   const VOWEL_WORDS = {
     vi: [
       "ÁP LỰC",
-      "THỜI GIAN",
+      "BẢN LĨNH",
       "CHIẾN THẮNG",
       "BÌNH TĨNH",
       "TẬP TRUNG",
@@ -231,10 +231,12 @@
       "TỐC ĐỘ",
       "MÀU SẮC",
       "CẢM XÚC",
-      "QUYẾT TÂM",
+      "TỈNH TÁO",
       "SÁNG TẠO",
       "ĐỒNG ĐỘI",
-      "TỰ TIN"
+      "TỰ TIN",
+      "NHỊP TIM",
+      "NHANH TRÍ"
     ],
     en: [
       "PRESSURE",
@@ -1462,18 +1464,20 @@
     }
 
     let fruitIntroRounds = [];
-    if (fruitIntroCandidates.length >= 2) {
-      for (const candidate of shuffle(fruitIntroCandidates)) {
-        if (fruitIntroRounds.length === 0) {
-          fruitIntroRounds.push(candidate);
-        } else if (
-          fruitIntroRounds.every(
-            (chosen) => Math.abs(chosen - candidate) >= FRUIT_INTRO_MIN_GAP
-          )
-        ) {
-          fruitIntroRounds.push(candidate);
-        }
-        if (fruitIntroRounds.length === 2) break;
+    for (const minGap of [5, 4, FRUIT_INTRO_MIN_GAP]) {
+      const firstCandidates = fruitIntroCandidates.filter(
+        (r) =>
+          r <= FRUIT_INTRO_MAX_ROUND - minGap &&
+          fruitIntroCandidates.some((r2) => r2 - r >= minGap)
+      );
+      if (firstCandidates.length > 0) {
+        const first = pickOne(firstCandidates);
+        const secondCandidates = fruitIntroCandidates.filter(
+          (r2) => r2 - first >= minGap
+        );
+        const second = pickOne(secondCandidates);
+        fruitIntroRounds = [first, second];
+        break;
       }
     }
     if (fruitIntroRounds.length < 2) {
@@ -1506,22 +1510,28 @@
     const fruitAppearanceByRound = {};
     const usedFruitAppearanceRounds = new Set(fruitIntroRounds);
 
-    fruitRulesInfo.forEach((info) => {
-      let attempts = 0;
-      while (
-        info.appearanceRounds.length < FRUIT_APPEARANCES_PER_RULE &&
-        attempts < 300
-      ) {
-        attempts++;
-        const minRound = info.introRound + FRUIT_APPEARANCE_GAP_MIN;
-        const maxRound = Math.min(
-          TOTAL_ROUNDS,
-          info.introRound + FRUIT_APPEARANCE_GAP_MAX + 6
-        );
-        if (minRound > TOTAL_ROUNDS) break;
-        const candidate = randInt(minRound, maxRound);
-        if (fruitIntroBlocked.has(candidate)) continue;
-        if (usedFruitAppearanceRounds.has(candidate)) continue;
+    fruitRulesInfo.forEach((info, idx) => {
+      // Strictly partition appearances so rule_fruit_odd_1 (1 press) ONLY appears
+      // before rule_fruit_odd_2 (2 presses) is introduced, eliminating ambiguity.
+      const windowMin = info.introRound + FRUIT_APPEARANCE_GAP_MIN;
+      const windowMax =
+        idx === 0 ? fruitRulesInfo[1].introRound - 1 : TOTAL_ROUNDS;
+      const preferredMax =
+        idx === 0
+          ? windowMax
+          : Math.min(windowMax, info.introRound + FRUIT_APPEARANCE_GAP_MAX + 6);
+
+      const eligiblePreferred = [];
+      const eligibleAll = [];
+      for (let r = windowMin; r <= windowMax; r++) {
+        if (fruitIntroBlocked.has(r) || usedFruitAppearanceRounds.has(r)) continue;
+        eligibleAll.push(r);
+        if (r <= preferredMax) eligiblePreferred.push(r);
+      }
+
+      const pool = eligiblePreferred.length > 0 ? eligiblePreferred : eligibleAll;
+      for (const candidate of shuffle(pool)) {
+        if (info.appearanceRounds.length >= FRUIT_APPEARANCES_PER_RULE) break;
         if (
           info.appearanceRounds.some(
             (chosen) => Math.abs(chosen - candidate) < 2
@@ -1534,14 +1544,14 @@
       }
 
       if (info.appearanceRounds.length === 0) {
-        for (let r = info.introRound + 2; r <= TOTAL_ROUNDS; r++) {
-          if (fruitIntroBlocked.has(r) || usedFruitAppearanceRounds.has(r)) continue;
-          usedFruitAppearanceRounds.add(r);
-          info.appearanceRounds.push(r);
+        for (const candidate of shuffle(eligibleAll)) {
+          usedFruitAppearanceRounds.add(candidate);
+          info.appearanceRounds.push(candidate);
           break;
         }
       }
 
+      info.appearanceRounds.sort((a, b) => a - b);
       info.appearanceRounds.forEach((r) => {
         const fruitSet = RuleFactories.buildFruitSet({
           buttons: getBaseButtonsForRound(r),
@@ -1592,18 +1602,36 @@
       throw new Error("Unable to build animal schedule");
     }
 
-    // Schedule Dog separately for late-game (Round 50+)
-    const dogIntroCandidates = [];
-    for (let r = DOG_MIN_ROUND; r <= DOG_MAX_ROUND - ANIMAL_RULE_DELAY_MIN; r++) {
-      if (!animalBlockedRounds.has(r)) dogIntroCandidates.push(r);
+    // Schedule Dog separately for late-game (Round 50+), guaranteeing zero collisions
+    // with lion, bomb, or fruit rounds.
+    const dogPairs = [];
+    for (let intro = DOG_MIN_ROUND; intro <= DOG_MAX_ROUND - ANIMAL_RULE_DELAY_MIN; intro++) {
+      if (animalBlockedRounds.has(intro)) continue;
+      for (
+        let app = Math.max(52, intro + ANIMAL_RULE_DELAY_MIN);
+        app <= Math.min(TOTAL_ROUNDS, intro + ANIMAL_RULE_DELAY_MAX);
+        app++
+      ) {
+        if (animalBlockedRounds.has(app) || app === intro) continue;
+        dogPairs.push({ introRound: intro, appearanceRound: app });
+      }
     }
-    const dogIntroRound = pickOne(dogIntroCandidates.length > 0 ? dogIntroCandidates : [50, 51, 52]);
-    const dogAppearanceCandidates = [];
-    for (let r = dogIntroRound + ANIMAL_RULE_DELAY_MIN; r <= Math.min(TOTAL_ROUNDS, dogIntroRound + ANIMAL_RULE_DELAY_MAX); r++) {
-      if (!animalBlockedRounds.has(r) && r !== dogIntroRound) dogAppearanceCandidates.push(r);
+    let chosenDogPair = dogPairs.length > 0 ? pickOne(dogPairs) : null;
+    if (!chosenDogPair) {
+      const widestPairs = [];
+      for (let intro = DOG_MIN_ROUND; intro <= TOTAL_ROUNDS - ANIMAL_RULE_DELAY_MIN; intro++) {
+        if (animalBlockedRounds.has(intro)) continue;
+        for (let app = Math.max(52, intro + ANIMAL_RULE_DELAY_MIN); app <= TOTAL_ROUNDS; app++) {
+          if (animalBlockedRounds.has(app) || app === intro) continue;
+          widestPairs.push({ introRound: intro, appearanceRound: app });
+        }
+      }
+      if (widestPairs.length > 0) chosenDogPair = pickOne(widestPairs);
     }
-    const dogAppearanceRound = pickOne(dogAppearanceCandidates.length > 0 ? dogAppearanceCandidates : [dogIntroRound + 3]);
-    animalSchedule.push({ introRound: dogIntroRound, appearanceRound: dogAppearanceRound });
+    if (!chosenDogPair) {
+      throw new Error("Unable to schedule Dog rule and appearance without collision");
+    }
+    animalSchedule.push(chosenDogPair);
 
     const zeroStimulus = pickOne(STIMULI);
     const pressStimuli = shuffle(STIMULI.filter((key) => key !== zeroStimulus));

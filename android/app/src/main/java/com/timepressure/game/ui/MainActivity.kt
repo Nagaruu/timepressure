@@ -10,6 +10,7 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.slideInVertically
@@ -39,7 +40,10 @@ import com.timepressure.game.BuildConfig
 import com.timepressure.game.core.AppUpdater
 import kotlinx.coroutines.launch
 
-class WebAppBridge(private val onCheckForUpdates: (String) -> Unit) {
+class WebAppBridge(
+    private val onCheckForUpdates: (String) -> Unit,
+    private val onThemeChanged: (String) -> Unit
+) {
     @JavascriptInterface
     fun getAppVersion(): String {
         return "v${BuildConfig.VERSION_CODE} (${BuildConfig.VERSION_NAME})"
@@ -49,6 +53,11 @@ class WebAppBridge(private val onCheckForUpdates: (String) -> Unit) {
     fun checkForUpdates(lang: String) {
         onCheckForUpdates(lang)
     }
+
+    @JavascriptInterface
+    fun setTheme(theme: String) {
+        onThemeChanged(theme)
+    }
 }
 
 class MainActivity : ComponentActivity() {
@@ -56,16 +65,39 @@ class MainActivity : ComponentActivity() {
     private var webViewRef: WebView? = null
     private var availableUpdate by mutableStateOf<AppUpdater.UpdateInfo?>(null)
     private var isCheckingUpdate by mutableStateOf(false)
+    private var isDarkTheme by mutableStateOf(false)
     private var updateLang: String = "vi"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                val wv = webViewRef
+                if (wv == null) {
+                    finish()
+                    return
+                }
+                wv.evaluateJavascript("window.pressGameApp?.renderer?.handleAndroidBack?.() || 'exit'") { result ->
+                    if (result == null || result.contains("exit")) {
+                        finish()
+                    }
+                }
+            }
+        })
+
         setContent {
-            MaterialTheme(colorScheme = darkColorScheme()) {
+            val scheme = if (isDarkTheme) darkColorScheme() else lightColorScheme()
+            val bgColor = if (isDarkTheme) Color(0xFF171A26) else Color(0xFFFFF8F0)
+            val cardBg = if (isDarkTheme) Color(0xFF23283D) else Color(0xFFFFFFFF)
+            val titleColor = if (isDarkTheme) Color(0xFFF7F4EF) else Color(0xFF1F2430)
+            val noteColor = if (isDarkTheme) Color(0xFFD4D8E3) else Color(0xFF4E5668)
+            val mutedColor = if (isDarkTheme) Color(0xFF9FA8BD) else Color(0xFF6E7688)
+
+            MaterialTheme(colorScheme = scheme) {
                 val context = LocalContext.current
 
-                // Tự động kiểm tra bản cập nhật mới từ GitHub khi mở game (giống app con-say)
+                // Tự động kiểm tra bản cập nhật mới từ GitHub khi mở game
                 LaunchedEffect(Unit) {
                     requestUpdateCheck()
                 }
@@ -73,7 +105,7 @@ class MainActivity : ComponentActivity() {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(Color(0xFF09090D))
+                        .background(bgColor)
                 ) {
                     // Game WebView Container
                     AndroidView(
@@ -91,7 +123,7 @@ class MainActivity : ComponentActivity() {
                         modifier = Modifier.fillMaxSize()
                     )
 
-                    // Banner thông báo cập nhật phiên bản mới (giống cơ chế 1 chạm của con-say)
+                    // Banner thông báo cập nhật phiên bản mới
                     AnimatedVisibility(
                         visible = availableUpdate != null,
                         enter = slideInVertically(initialOffsetY = { -it }),
@@ -105,9 +137,9 @@ class MainActivity : ComponentActivity() {
                             Card(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .border(1.5.dp, Color(0xFFEF4444), RoundedCornerShape(16.dp)),
-                                colors = CardDefaults.cardColors(containerColor = Color(0xFF140D14)),
-                                shape = RoundedCornerShape(16.dp),
+                                    .border(1.5.dp, Color(0xFFE13F4E), RoundedCornerShape(18.dp)),
+                                colors = CardDefaults.cardColors(containerColor = cardBg),
+                                shape = RoundedCornerShape(18.dp),
                                 elevation = CardDefaults.cardElevation(defaultElevation = 10.dp)
                             ) {
                                 Column(
@@ -121,19 +153,19 @@ class MainActivity : ComponentActivity() {
                                         Icon(
                                             imageVector = Icons.Default.SystemUpdate,
                                             contentDescription = null,
-                                            tint = Color(0xFFEF4444)
+                                            tint = Color(0xFFE13F4E)
                                         )
                                         Text(
                                             text = "Đã có bản cập nhật ${updateInfo.tag}!",
                                             fontWeight = FontWeight.Bold,
-                                            color = Color.White,
+                                            color = titleColor,
                                             fontSize = 16.sp
                                         )
                                     }
 
                                     Text(
                                         text = updateInfo.notes,
-                                        color = Color(0xFFE2E8F0),
+                                        color = noteColor,
                                         fontSize = 13.sp,
                                         maxLines = 3
                                     )
@@ -146,7 +178,7 @@ class MainActivity : ComponentActivity() {
                                         TextButton(
                                             onClick = { availableUpdate = null }
                                         ) {
-                                            Text(text = "Để sau", color = Color(0xFFA1A1AA))
+                                            Text(text = "Để sau", color = mutedColor)
                                         }
 
                                         Spacer(modifier = Modifier.width(8.dp))
@@ -164,8 +196,8 @@ class MainActivity : ComponentActivity() {
                                                 }
                                                 availableUpdate = null
                                             },
-                                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEF4444)),
-                                            shape = RoundedCornerShape(10.dp)
+                                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE13F4E)),
+                                            shape = RoundedCornerShape(12.dp)
                                         ) {
                                             Icon(
                                                 imageVector = Icons.Default.Download,
@@ -251,11 +283,22 @@ class MainActivity : ComponentActivity() {
 
             webView.isVerticalScrollBarEnabled = false
             webView.isHorizontalScrollBarEnabled = false
-            webView.setBackgroundColor(android.graphics.Color.parseColor("#09090D"))
+            webView.setBackgroundColor(android.graphics.Color.parseColor(if (isDarkTheme) "#171A26" else "#FFF8F0"))
             webView.addJavascriptInterface(
-                WebAppBridge { lang ->
-                    runOnUiThread { requestUpdateCheck(lang, manual = true) }
-                },
+                WebAppBridge(
+                    onCheckForUpdates = { lang ->
+                        runOnUiThread { requestUpdateCheck(lang, manual = true) }
+                    },
+                    onThemeChanged = { theme ->
+                        runOnUiThread {
+                            val dark = theme == "dark"
+                            isDarkTheme = dark
+                            webView.setBackgroundColor(
+                                android.graphics.Color.parseColor(if (dark) "#171A26" else "#FFF8F0")
+                            )
+                        }
+                    }
+                ),
                 "AndroidBridge"
             )
             webView.webChromeClient = WebChromeClient()
@@ -286,6 +329,14 @@ class MainActivity : ComponentActivity() {
         if (hasFocus) {
             hideSystemUI()
         }
+    }
+
+    override fun onPause() {
+        try {
+            webViewRef?.evaluateJavascript("window.pressGameApp?.controller?.handleAppPause?.()", null)
+        } catch (_: Throwable) {
+        }
+        super.onPause()
     }
 
     override fun onDestroy() {

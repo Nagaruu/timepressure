@@ -98,14 +98,7 @@
   }
 
   function renderAmbientBackground() {
-    return `
-      <div class="ambient-bg-layer" aria-hidden="true">
-        <div class="ambient-orb orb-1"></div>
-        <div class="ambient-orb orb-2"></div>
-        <div class="ambient-orb orb-3"></div>
-        <div class="ambient-dots"></div>
-      </div>
-    `;
+    return `<div class="bg-art-layer" aria-hidden="true"></div>`;
   }
 
   function renderStimulusVisual(stimKey) {
@@ -186,7 +179,7 @@
 
       const metaTheme = document.querySelector?.('meta[name="theme-color"]');
       if (metaTheme) {
-        metaTheme.setAttribute("content", theme === "dark" ? "#171a26" : "#fff8f0");
+        metaTheme.setAttribute("content", theme === "dark" ? "#1b2238" : "#e8eef6");
       }
 
       if (global.AndroidBridge && typeof global.AndroidBridge.setTheme === "function") {
@@ -560,11 +553,6 @@
             <rect class="perimeter-track" x="8" y="8" width="984" height="984" rx="18" ry="18" pathLength="1000" />
             <rect class="perimeter-fill start-perimeter-loop" x="8" y="8" width="984" height="984" rx="18" ry="18" pathLength="1000" />
           </svg>
-          <svg class="start-hills-svg" viewBox="0 0 1440 220" preserveAspectRatio="none" aria-hidden="true">
-            <path class="start-wave-back" d="M0,128 C240,68 480,178 760,126 C1040,74 1260,162 1440,108 L1440,220 L0,220 Z" />
-            <path class="start-wave-mid" d="M0,156 C280,108 560,204 860,148 C1120,100 1300,176 1440,142 L1440,220 L0,220 Z" />
-            <path class="start-wave-front" d="M0,186 C320,158 640,218 980,178 C1200,152 1340,192 1440,178 L1440,220 L0,220 Z" />
-          </svg>
 
           <div class="top-minimal-bar">
             <div class="lang-switch">
@@ -602,29 +590,21 @@
               <h1 class="pressure-logo-title" aria-label="TIME PRESSURE">
                 <span class="title-word"><span>T</span><span>I</span><span>M</span><span>E</span></span>
                 <span class="title-word-gap" aria-hidden="true"></span>
-                <span class="title-word"><span>P</span><span>R</span><span>E</span><span>S</span><span>S</span><span class="red-u-glyph"><svg viewBox="0 0 46 54" class="red-u-svg" aria-hidden="true"><path d="M8 10v22c0 8.5 6.2 14.5 14.5 14.5S37 40.5 37 32V12" fill="none" stroke="var(--accent-coral)" stroke-width="8.5" stroke-linecap="round"/><polygon points="37,2 27,15 45,15" fill="var(--accent-coral)"/></svg></span><span>R</span><span>E</span></span>
+                <span class="title-word"><span>P</span><span>R</span><span>E</span><span>S</span><span>S</span><span class="red-u-glyph"><svg viewBox="0 0 46 54" class="red-u-svg" aria-hidden="true"><path d="M8 10v22c0 8.5 6.2 14.5 14.5 14.5S37 40.5 37 32V12" fill="none" stroke="var(--accent-red)" stroke-width="8.5" stroke-linecap="round"/><polygon points="37,2 27,15 45,15" fill="var(--accent-red)"/></svg></span><span>R</span><span>E</span></span>
               </h1>
               <p class="pressure-logo-subtitle">${t(lang, "appSubtitle")}</p>
             </div>
 
             <div class="start-hero-row">
-              <div class="start-side-callout left-callout">
-                <span class="callout-vert-bar"></span>
-                <div class="callout-text-wrap">
-                  <span class="callout-line-white">${t(lang, "leftHintLine1")}</span>
-                  <span class="callout-line-red">${t(lang, "leftHintLine2")}</span>
-                </div>
-              </div>
-
               <div class="hero-button-rig" data-action="start-game" role="button" tabindex="0" aria-label="${t(lang, "startBtn")}">
                 <svg class="hero-rings-svg" viewBox="0 0 360 360" aria-hidden="true">
-                  <circle class="rig-ring rig-ring-pulse" cx="180" cy="180" r="168" fill="none" stroke="var(--accent-coral)" stroke-opacity="0.22" stroke-width="2" />
+                  <circle class="rig-ring rig-ring-pulse" cx="180" cy="180" r="168" fill="none" stroke="var(--accent-red)" stroke-opacity="0.28" stroke-width="2" />
                   <g class="rig-ring rig-ring-outer">
-                    <circle cx="180" cy="180" r="154" fill="none" stroke="var(--accent-coral)" stroke-opacity="0.32" stroke-width="2" stroke-dasharray="28 18" stroke-linecap="round" />
+                    <circle cx="180" cy="180" r="154" fill="none" stroke="var(--accent-red)" stroke-opacity="0.38" stroke-width="2" stroke-dasharray="22 14 4 14" stroke-linecap="round" />
                   </g>
                   <g class="rig-ring rig-ring-mid">
-                    <path d="M 60 112 A 140 140 0 0 0 60 248" fill="none" stroke="var(--accent-coral)" stroke-opacity="0.6" stroke-width="3.2" stroke-linecap="round" />
-                    <path d="M 300 112 A 140 140 0 0 1 300 248" fill="none" stroke="var(--accent-coral)" stroke-opacity="0.6" stroke-width="3.2" stroke-linecap="round" />
+                    <path d="M 56 108 A 142 142 0 0 0 56 252" fill="none" stroke="var(--accent-red)" stroke-opacity="0.72" stroke-width="3.6" stroke-linecap="round" />
+                    <path d="M 304 108 A 142 142 0 0 1 304 252" fill="none" stroke="var(--accent-red)" stroke-opacity="0.72" stroke-width="3.6" stroke-linecap="round" />
                   </g>
                 </svg>
 
@@ -635,17 +615,27 @@
                 </div>
               </div>
 
-              <div class="start-side-callout right-callout">
-                <span class="callout-warn-icon" aria-hidden="true">
-                  <svg viewBox="0 0 28 26" width="26" height="24" fill="none">
-                    <path d="M14 2L26 23H2L14 2Z" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" />
-                    <line x1="14" y1="9.5" x2="14" y2="15.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
-                    <circle cx="14" cy="19.2" r="1.4" fill="currentColor" />
-                  </svg>
-                </span>
-                <div class="callout-text-wrap">
-                  <span class="callout-line-white">${t(lang, "rightHintLine1")}</span>
-                  <span class="callout-line-red">${t(lang, "rightHintLine2")}</span>
+              <div class="start-callouts-pair">
+                <div class="start-side-callout left-callout">
+                  <span class="callout-vert-bar"></span>
+                  <div class="callout-text-wrap">
+                    <span class="callout-line-white">${t(lang, "leftHintLine1")}</span>
+                    <span class="callout-line-red">${t(lang, "leftHintLine2")}</span>
+                  </div>
+                </div>
+
+                <div class="start-side-callout right-callout">
+                  <span class="callout-warn-icon" aria-hidden="true">
+                    <svg viewBox="0 0 28 26" width="26" height="24" fill="none">
+                      <path d="M14 2L26 23H2L14 2Z" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" />
+                      <line x1="14" y1="9.5" x2="14" y2="15.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
+                      <circle cx="14" cy="19.2" r="1.4" fill="currentColor" />
+                    </svg>
+                  </span>
+                  <div class="callout-text-wrap">
+                    <span class="callout-line-white">${t(lang, "rightHintLine1")}</span>
+                    <span class="callout-line-red">${t(lang, "rightHintLine2")}</span>
+                  </div>
                 </div>
               </div>
             </div>

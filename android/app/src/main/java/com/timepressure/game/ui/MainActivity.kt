@@ -88,7 +88,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val scheme = if (isDarkTheme) darkColorScheme() else lightColorScheme()
-            val bgColor = if (isDarkTheme) Color(0xFF171A26) else Color(0xFFFFF8F0)
+            val bgColor = if (isDarkTheme) Color(0xFF1B2238) else Color(0xFFE8EEF6)
             val cardBg = if (isDarkTheme) Color(0xFF23283D) else Color(0xFFFFFFFF)
             val titleColor = if (isDarkTheme) Color(0xFFF7F4EF) else Color(0xFF1F2430)
             val noteColor = if (isDarkTheme) Color(0xFFD4D8E3) else Color(0xFF4E5668)
@@ -283,7 +283,7 @@ class MainActivity : ComponentActivity() {
 
             webView.isVerticalScrollBarEnabled = false
             webView.isHorizontalScrollBarEnabled = false
-            webView.setBackgroundColor(android.graphics.Color.parseColor(if (isDarkTheme) "#171A26" else "#FFF8F0"))
+            webView.setBackgroundColor(android.graphics.Color.parseColor(if (isDarkTheme) "#1B2238" else "#E8EEF6"))
             webView.addJavascriptInterface(
                 WebAppBridge(
                     onCheckForUpdates = { lang ->
@@ -294,7 +294,7 @@ class MainActivity : ComponentActivity() {
                             val dark = theme == "dark"
                             isDarkTheme = dark
                             webView.setBackgroundColor(
-                                android.graphics.Color.parseColor(if (dark) "#171A26" else "#FFF8F0")
+                                android.graphics.Color.parseColor(if (dark) "#1B2238" else "#E8EEF6")
                             )
                         }
                     }
